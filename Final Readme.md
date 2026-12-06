@@ -10,6 +10,20 @@ The main version writes its answers with **Gemma 4 12B running on my own compute
 Hugging Face Space, an Android app called **Campus Assistant ISU (unofficial)**, and an RLHF notebook that learns which
 kind of answer I like better.
 
+Here's the short version:
+
+1. **Collect.** It pulls all ~4,800 courses from the catalog's Coursedog JSON API and crawls the billing, housing and
+   dining sites. The crawl follows `robots.txt`, stays on an allowlist of ISU sites, and waits between requests.
+2. **Sync.** Every course gets a fingerprint, so each refresh reports what was **added / removed / updated** and only
+   re-embeds what changed.
+3. **Index.** Each course is one chunk. Web pages get split on their headings into ~1,000-character chunks. Everything
+   gets embedded with MiniLM and stored in **Chroma**, along with a BM25 keyword index.
+4. **Search.** BM25 handles exact words like "IT 214". The vector search handles vague questions like "classes about
+   teaching kids to read". The two rankings get combined with reciprocal rank fusion. If the question has a real
+   course code in it, that course gets pinned to the top.
+5. **Answer.** Gemma 4 gets the top 8 chunks and a prompt that tells it to only use those and to say so when the answer
+   isn't there. The answer streams back into the chat with source links under it.
+
 > **Disclaimer:** this is a student project. It is not made by, endorsed by, or affiliated with Illinois State
 > University. The answers come from an AI model and they can be wrong, so double check anything important (like
 > deadlines or costs) with the university.
@@ -160,20 +174,6 @@ sequenceDiagram
         A-->>UI: catalog matches + how to fix it
     end
 ```
-
-Here's the short version:
-
-1. **Collect.** It pulls all ~4,800 courses from the catalog's Coursedog JSON API and crawls the billing, housing and
-   dining sites. The crawl follows `robots.txt`, stays on an allowlist of ISU sites, and waits between requests.
-2. **Sync.** Every course gets a fingerprint, so each refresh reports what was **added / removed / updated** and only
-   re-embeds what changed.
-3. **Index.** Each course is one chunk. Web pages get split on their headings into ~1,000-character chunks. Everything
-   gets embedded with MiniLM and stored in **Chroma**, along with a BM25 keyword index.
-4. **Search.** BM25 handles exact words like "IT 214". The vector search handles vague questions like "classes about
-   teaching kids to read". The two rankings get combined with reciprocal rank fusion. If the question has a real
-   course code in it, that course gets pinned to the top.
-5. **Answer.** Gemma 4 gets the top 8 chunks and a prompt that tells it to only use those and to say so when the answer
-   isn't there. The answer streams back into the chat with source links under it.
 
 ### Components at a glance
 
